@@ -79,6 +79,7 @@ alluvial <- function( ..., freq,
   # Data and graphical parameters
   p <- data.frame( ..., freq=freq, col, alpha, border, hide, stringsAsFactors=FALSE)
   np <- ncol(p) - 5                    # Number of dimensions
+  n <- nrow(p)
   # check if 'ordering' is of proper form
   if( !is.null(ordering) )
   {
@@ -86,8 +87,12 @@ alluvial <- function( ..., freq,
     if( length(ordering) != np )
       stop("'ordering' argument should have ",
            np, " components, has ", length(ordering))
+    bad <- !vapply(ordering, function(x) {
+      is.null(x) || (is.numeric(x) && length(x) == n && !anyNA(x) && all(sort(x) == seq_len(n)))
+    }, logical(1))
+    if( any(bad) )
+      stop("non-NULL components of 'ordering' should be permutations of 1:", n)
   }
-  n <- nrow(p)
   # Layers determine plotting order
   if(missing(layer))
   {
@@ -130,16 +135,14 @@ alluvial <- function( ..., freq,
   # f = weights
   # w = gap between categories
   getp <- function(i, d, f, w=gap.width) {
-    # Ordering dimension ids for lexicographic sorting
-    a <- c(i, (1:ncol(d))[-i])
     # Order of rows of d starting from i-th dimension
     if( is.null(ordering[[i]]) )
     {
+      # Ordering dimension ids for lexicographic sorting
+      a <- c(i, (1:ncol(d))[-i])
       o <- do.call(order, d[a])
     } else {
-      d2 <- d
-      d2[1] <- ordering[[i]]
-      o <- do.call(order, d2[a])
+      o <- ordering[[i]]
     }
     # Breakpoints on a dimension
     x <- c(0, cumsum(f[o])) * (1-w)
